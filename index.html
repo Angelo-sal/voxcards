@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="VoxCards">
+  <title>VoxCards — Flashcard & Pronuncia Offline</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Cpath d='M160 192h192v32H160zm0 64h128v32H160zm192 32l64-48v96z' fill='%2338bdf8'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #e0f2fe;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --success: #059669;
+      --border: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #1e293b;
+        --surface-alt: #0f172a;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --primary: #38bdf8;
+        --primary-hover: #7dd3fc;
+        --primary-light: rgba(56, 189, 248, 0.15);
+        --danger: #f87171;
+        --danger-light: rgba(248, 113, 113, 0.15);
+        --success: #34d399;
+        --border: #334155;
+        --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(80px + var(--safe-bottom));
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px;
+      flex: 1;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-offline {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Buttons & Controls */
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #0f172a;
+    }
+
+    @media (prefers-color-scheme: light) {
+      .btn-primary { color: #ffffff; }
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    .btn-icon {
+      padding: 8px;
+      border-radius: 10px;
+    }
+
+    .btn-speed {
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .btn-speed.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Filters & Search */
+    .controls-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .deck-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .deck-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      white-space: nowrap;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .chip.active { color: #0f172a; }
+    }
+
+    .toolbar-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* List View */
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .word-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .word-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .word-deck-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      margin-bottom: 2px;
+    }
+
+    .word-term {
+      font-size: 1.08rem;
+      font-weight: 700;
+      word-wrap: break-word;
+    }
+
+    .word-trans {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .word-trans.blurred {
+      filter: blur(6px);
+      user-select: none;
+      opacity: 0.6;
+    }
+
+    .word-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: 4px;
+    }
+
+    .word-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .play-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 0;
+    }
+
+    .play-circle.playing {
+      background: var(--primary);
+      color: #ffffff;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+
+    /* Flashcard Mode */
+    .flashcard-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .fc-top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .fc-scene {
+      width: 100%;
+      height: 320px;
+      perspective: 1000px;
+      cursor: pointer;
+    }
+
+    .fc-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .fc-card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .fc-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .fc-face.back {
+      transform: rotateY(180deg);
+      background: var(--surface);
+    }
+
+    .fc-hint {
+      position: absolute;
+      top: 16px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .fc-term {
+      font-size: 1.65rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .fc-translation {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .fc-notes {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      max-width: 90%;
+    }
+
+    .fc-nav {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 16px calc(8px + var(--safe-bottom));
+      z-index: 30;
+    }
+
+    .bottom-nav-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 4px;
+      font-size: 0.78rem;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    /* Modal / Drawer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 540px;
+      border-radius: 24px 24px 0 0;
+      padding: 20px 20px calc(20px + var(--safe-bottom));
+      max-height: 92dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .modal-sheet {
+        border-radius: 24px;
+        padding: 24px;
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Recorder Box */
+    .recorder-box {
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .rec-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+      display: none;
+    }
+
+    .rec-dot.active {
+      display: inline-block;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.2; }
+    }
+
+    .rec-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* Alert & Empty States */
+    .alert {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      background: var(--danger-light);
+      color: var(--danger);
+      display: none;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+
+    .backup-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span>🎙️ VoxCards</span>
+        <span class="badge-offline" id="netStatus">Offline Ready</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-speed active" id="speedBtn" title="Velocità riproduzione">1.0x</button>
+        <button class="btn-primary" id="openAddBtn">+ Nuova</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global Error Banner -->
+    <div class="alert" id="globalAlert" style="margin-bottom: 14px;"></div>
+
+    <!-- VIEW 1 & 2 SHARED FILTERS -->
+    <section id="filtersSection" class="controls-bar">
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="Cerca parola, traduzione o note..." autocomplete="off">
+      </div>
+      <div class="deck-chips" id="deckChips"></div>
+      <div class="toolbar-sub">
+        <span id="cardsCount">0 schede</span>
+        <button id="toggleHideTransBtn" style="padding: 5px 10px; font-size: 0.8rem;">👁️ Nascondi traduzioni</button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: CLICKABLE LIST -->
+    <section id="listView">
+      <div class="card-list" id="cardList"></div>
+    </section>
+
+    <!-- VIEW 2: FLASHCARD MODE -->
+    <section id="flashcardView" class="hidden">
+      <div class="flashcard-stage">
+        <div class="fc-top-bar">
+          <span id="fcProgress" style="font-weight: 600; font-size: 0.9rem; color: var(--text-muted);">1 / 1</span>
+          <button id="shuffleBtn" style="padding: 6px 12px; font-size: 0.82rem;">🔀 Mescola</button>
+        </div>
+
+        <div class="fc-scene" id="fcScene">
+          <div class="fc-card" id="fcCard">
+            <div class="fc-face front">
+              <span class="fc-hint">Fronte • Tocca per girare</span>
+              <div class="word-deck-tag" id="fcDeckFront"></div>
+              <div class="fc-term" id="fcTerm"></div>
+              <button class="play-circle" id="fcPlayFront" aria-label="Ascolta pronuncia">🔊</button>
+            </div>
+            <div class="fc-face back">
+              <span class="fc-hint">Retro • Significato</span>
+              <div class="fc-translation" id="fcTrans"></div>
+              <div class="fc-notes" id="fcNotes"></div>
+              <button class="play-circle" id="fcPlayBack" aria-label="Ascolta pronuncia">🔊</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="fc-nav">
+          <button id="prevCardBtn">← Precedente</button>
+          <button id="nextCardBtn" class="btn-primary">Successiva →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: DATA & BACKUP -->
+    <section id="backupView" class="hidden">
+      <div class="backup-card">
+        <h3>Proprietà Totale & Trasferimento Dati</h3>
+        <p style="font-size: 0.9rem; color: var(--text-muted);">
+          Tutti i testi e le registrazioni vocali risiedono esclusivamente nella memoria <strong>IndexedDB</strong> di questo dispositivo. Nessun dato viene inviato a server esterni.
+        </p>
+        <div style="font-size: 0.85rem; color: var(--text-muted);" id="storageStats">Calcolo spazio...</div>
+      </div>
+
+      <div class="backup-card">
+        <h4>1. Esporta Backup Completo (.json)</h4>
+        <p style="font-size: 0.86rem; color: var(--text-muted);">
+          Scarica un unico file contenente tutte le categorie, le schede e gli audio codificati, pronto per essere salvato su iCloud, Google Drive o inviato al nuovo telefono.
+        </p>
+        <button class="btn-primary" id="exportBtn">⬇️ Esporta Backup Completo</button>
+      </div>
+
+      <div class="backup-card">
+        <h4>2. Importa Backup Completo (.json)</h4>
+        <p style="font-size: 0.86rem; color: var(--text-muted);">
+          Ripristina un file di backup su questo dispositivo.
+        </p>
+        <div class="form-group">
+          <label for="importMode">Modalità di importazione</label>
+          <select id="importMode">
+            <option value="merge">Unisci ai dati esistenti (mantieni schede attuali)</option>
+            <option value="overwrite">Sovrascrivi tutto (sostituisci l'intero database)</option>
+          </select>
+        </div>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="font-size: 0.85rem;">
+        <button id="importBtn">⬆️ Ripristina da File</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="list">
+        <span style="font-size: 1.2rem;">📋</span>
+        <span>Lista</span>
+      </button>
+      <button class="nav-btn" data-tab="flashcard">
+        <span style="font-size: 1.2rem;">🗂️</span>
+        <span>Flashcard</span>
+      </button>
+      <button class="nav-btn" data-tab="backup">
+        <span style="font-size: 1.2rem;">💾</span>
+        <span>Backup</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Add / Edit Card Modal -->
+  <div class="modal-backdrop" id="cardModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modalTitle">Nuova Scheda</h3>
+        <button class="btn-icon" id="closeModalBtn" aria-label="Chiudi">✕</button>
+      </div>
+
+      <div class="alert" id="modalAlert"></div>
+
+      <form id="cardForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="hidden" id="editCardId">
+
+        <div class="form-group">
+          <label for="deckInput">Mazzo / Categoria *</label>
+          <input type="text" id="deckInput" list="deckSuggestions" placeholder="Es. Inglese - Verbi" required>
+          <datalist id="deckSuggestions"></datalist>
+        </div>
+
+        <div class="form-group">
+          <label for="termInput">Parola o Frase *</label>
+          <input type="text" id="termInput" placeholder="Es. Through thick and thin" required>
+        </div>
+
+        <div class="form-group">
+          <label for="transInput">Traduzione / Significato *</label>
+          <input type="text" id="transInput" placeholder="Es. Nella buona e nella cattiva sorte" required>
+        </div>
+
+        <div class="form-group">
+          <label for="notesInput">Note opzionali (fonetica, contesto)</label>
+          <textarea id="notesInput" rows="2" placeholder="Es. /θruː θɪk ənd θɪn/ — Usato per amicizie durature"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Pronuncia Vocale</label>
+          <div class="recorder-box">
+            <div class="rec-status">
+              <span class="rec-dot" id="recDot"></span>
+              <span id="recStatusText">Nessun audio registrato</span>
+            </div>
+            <div class="rec-controls">
+              <button type="button" id="recordBtn" class="btn-primary">🎙️ Registra</button>
+              <button type="button" id="stopBtn" class="btn-danger hidden">⏹️ Ferma</button>
+              <button type="button" id="previewAudioBtn" class="hidden">▶️ Riascolta</button>
+              <button type="button" id="clearAudioBtn" class="btn-danger hidden">🗑️ Rimuovi</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 6px;">
+          <button type="button" id="cancelModalBtn" style="flex: 1;">Annulla</button>
+          <button type="submit" class="btn-primary" style="flex: 2;">Salva Scheda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+         1. INDEXEDDB STORAGE LAYER
+      ========================================================= */
+      const DB_NAME = 'VoxCardsDB';
+      const DB_VERSION = 1;
+      const STORE_NAME = 'cards';
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+              store.createIndex('deck', 'deck', { unique: false });
+              store.createIndex('createdAt', 'createdAt', { unique: false });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function getAllCards() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.getAll();
+          req.onsuccess = () => {
+            const list = req.result || [];
+            list.sort((a, b) => b.createdAt - a.createdAt);
+            resolve(list);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveCardToDB(card) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(card);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function deleteCardFromDB(id) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function clearDB() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      /* =========================================================
+         2. AUDIO RECORDING & CROSS-BROWSER PLAYBACK ENGINE
+      ========================================================= */
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let activeStream = null;
+      let recordedBlob = null;
+      let recordedMimeType = '';
+      let currentAudioPlayer = null;
+      let playbackRate = 1.0;
+
+      function getSupportedMimeType() {
+        if (typeof MediaRecorder === 'undefined') return null;
+        // Priorità a MP4/AAC (compatibile con Safari iOS + Chrome) e Opus/WebM
+        const candidates = [
+          'audio/mp4',
+          'audio/mp4;codecs=mp4a.40.2',
+          'audio/webm;codecs=opus',
+          'audio/webm',
+          'audio/ogg;codecs=opus'
+        ];
+        if (typeof MediaRecorder.isTypeSupported !== 'function') {
+          return 'audio/mp4';
+        }
+        for (const type of candidates) {
+          if (MediaRecorder.isTypeSupported(type)) {
+            return type;
+          }
+        }
+        return ''; // Lascia decidere il default al browser
+      }
+
+      async function startRecording() {
+        hideModalAlert();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showModalAlert('Il browser non supporta la registrazione audio oppure la pagina non è servita in HTTPS.');
+          return;
+        }
+        if (typeof MediaRecorder === 'undefined') {
+          showModalAlert('API MediaRecorder non supportata su questo browser. Aggiorna iOS/Android o usa Safari/Chrome.');
+          return;
+        }
+
+        try {
+          activeStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+
+          const preferredMime = getSupportedMimeType();
+          const options = preferredMime ? { mimeType: preferredMime } : {};
+          mediaRecorder = new MediaRecorder(activeStream, options);
+          audioChunks = [];
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+              audioChunks.push(e.data);
+            }
+          };
+
+          mediaRecorder.onstop = () => {
+            const finalMime = mediaRecorder.mimeType || preferredMime || 'audio/mp4';
+            recordedMimeType = finalMime;
+            recordedBlob = new Blob(audioChunks, { type: finalMime });
+            stopMediaTracks();
+            updateRecorderUI('recorded');
+          };
+
+          mediaRecorder.onerror = (err) => {
+            stopMediaTracks();
+            showModalAlert('Errore durante la registrazione: ' + (err.error?.message || 'sconosciuto'));
+            updateRecorderUI('idle');
+          };
+
+          mediaRecorder.start();
+          updateRecorderUI('recording');
+        } catch (err) {
+          stopMediaTracks();
+          if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+            showModalAlert('Permesso microfono negato. Abilita il microfono nelle impostazioni del browser per registrare.');
+          } else if (err.name === 'NotFoundError') {
+            showModalAlert('Nessun microfono rilevato sul dispositivo.');
+          } else {
+            showModalAlert('Impossibile avviare il microfono: ' + err.message);
+          }
+        }
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+      }
+
+      function stopMediaTracks() {
+        if (activeStream) {
+          activeStream.getTracks().forEach(track => track.stop());
+          activeStream = null;
+        }
+      }
+
+      function playBlob(blob, mimeType, triggerBtn = null) {
+        if (!blob) return;
+
+        if (currentAudioPlayer) {
+          currentAudioPlayer.pause();
+          currentAudioPlayer = null;
+          document.querySelectorAll('.play-circle.playing').forEach(el => el.classList.remove('playing'));
+        }
+
+        // Ricostruisce il Blob con il mimeType esplicito salvato per garantire compatibilità cross-OS
+        const typedBlob = blob instanceof Blob
+          ? new Blob([blob], { type: mimeType || blob.type || 'audio/mp4' })
+          : null;
+
+        if (!typedBlob) return;
+
+        const url = URL.createObjectURL(typedBlob);
+        const audio = new Audio();
+        audio.src = url;
+        audio.playbackRate = playbackRate;
+        audio.playsInline = true;
+        currentAudioPlayer = audio;
+
+        if (triggerBtn) triggerBtn.classList.add('playing');
+
+        const cleanup = () => {
+          URL.revokeObjectURL(url);
+          if (triggerBtn) triggerBtn.classList.remove('playing');
+          if (currentAudioPlayer === audio) currentAudioPlayer = null;
+        };
+
+        audio.onended = cleanup;
+        audio.onerror = () => {
+          cleanup();
+          showGlobalAlert('Formato audio non riproducibile su questo dispositivo (' + (mimeType || 'sconosciuto') + ').');
+        };
+
+        audio.play().catch(err => {
+          cleanup();
+          showGlobalAlert('Riproduzione bloccata dal browser: tocca di nuovo per ascoltare.');
+        });
+      }
+
+      /* =========================================================
+         3. APPLICATION STATE & UI RENDERING
+      ========================================================= */
+      let allCards = [];
+      let filteredCards = [];
+      let selectedDeck = 'ALL';
+      let searchQuery = '';
+      let hideTranslations = false;
+      let activeTab = 'list';
+      let fcIndex = 0;
+
+      const els = {
+        cardList: document.getElementById('cardList'),
+        deckChips: document.getElementById('deckChips'),
+        deckSuggestions: document.getElementById('deckSuggestions'),
+        searchInput: document.getElementById('searchInput'),
+        cardsCount: document.getElementById('cardsCount'),
+        toggleHideTransBtn: document.getElementById('toggleHideTransBtn'),
+        speedBtn: document.getElementById('speedBtn'),
+        listView: document.getElementById('listView'),
+        flashcardView: document.getElementById('flashcardView'),
+        backupView: document.getElementById('backupView'),
+        filtersSection: document.getElementById('filtersSection'),
+        fcCard: document.getElementById('fcCard'),
+        fcScene: document.getElementById('fcScene'),
+        fcDeckFront: document.getElementById('fcDeckFront'),
+        fcTerm: document.getElementById('fcTerm'),
+        fcTrans: document.getElementById('fcTrans'),
+        fcNotes: document.getElementById('fcNotes'),
+        fcProgress: document.getElementById('fcProgress'),
+        fcPlayFront: document.getElementById('fcPlayFront'),
+        fcPlayBack: document.getElementById('fcPlayBack'),
+        cardModal: document.getElementById('cardModal'),
+        cardForm: document.getElementById('cardForm'),
+        modalTitle: document.getElementById('modalTitle'),
+        editCardId: document.getElementById('editCardId'),
+        deckInput: document.getElementById('deckInput'),
+        termInput: document.getElementById('termInput'),
+        transInput: document.getElementById('transInput'),
+        notesInput: document.getElementById('notesInput'),
+        recDot: document.getElementById('recDot'),
+        recStatusText: document.getElementById('recStatusText'),
+        recordBtn: document.getElementById('recordBtn'),
+        stopBtn: document.getElementById('stopBtn'),
+        previewAudioBtn: document.getElementById('previewAudioBtn'),
+        clearAudioBtn: document.getElementById('clearAudioBtn')
+      };
+
+      async function refreshData() {
+        allCards = await getAllCards();
+        renderDecks();
+        applyFilters();
+        updateStorageStats();
+      }
+
+      function renderDecks() {
+        const decks = [...new Set(allCards.map(c => c.deck.trim()).filter(Boolean))].sort();
+        if (selectedDeck !== 'ALL' && !decks.includes(selectedDeck)) {
+          selectedDeck = 'ALL';
+        }
+
+        els.deckChips.innerHTML = '';
+        const allChip = document.createElement('button');
+        allChip.className = 'chip' + (selectedDeck === 'ALL' ? ' active' : '');
+        allChip.textContent = `Tutti (${allCards.length})`;
+        allChip.onclick = () => { selectedDeck = 'ALL'; renderDecks(); applyFilters(); };
+        els.deckChips.appendChild(allChip);
+
+        els.deckSuggestions.innerHTML = '';
+
+        decks.forEach(deck => {
+          const count = allCards.filter(c => c.deck === deck).length;
+          const chip = document.createElement('button');
+          chip.className = 'chip' + (selectedDeck === deck ? ' active' : '');
+          chip.textContent = `${deck} (${count})`;
+          chip.onclick = () => { selectedDeck = deck; renderDecks(); applyFilters(); };
+          els.deckChips.appendChild(chip);
+
+          const opt = document.createElement('option');
+          opt.value = deck;
+          els.deckSuggestions.appendChild(opt);
+        });
+      }
+
+      function applyFilters() {
+        const q = searchQuery.toLowerCase().trim();
+        filteredCards = allCards.filter(card => {
+          const matchDeck = selectedDeck === 'ALL' || card.deck === selectedDeck;
+          const matchQuery = !q ||
+            card.term.toLowerCase().includes(q) ||
+            card.translation.toLowerCase().includes(q) ||
+            (card.notes && card.notes.toLowerCase().includes(q));
+          return matchDeck && matchQuery;
+        });
+
+        els.cardsCount.textContent = `${filteredCards.length} ${filteredCards.length === 1 ? 'scheda' : 'schede'}`;
+        fcIndex = 0;
+        renderListView();
+        renderFlashcardView();
+      }
+
+      function renderListView() {
+        els.cardList.innerHTML = '';
+
+        if (filteredCards.length === 0) {
+          els.cardList.innerHTML = `
+            <div class="empty-state">
+              <p style="font-size: 1.1rem; font-weight: 600; margin-bottom: 6px;">Nessuna scheda trovata</p>
+              <p style="font-size: 0.9rem;">Tocca "+ Nuova" in alto a destra per aggiungere la tua prima parola con pronuncia vocale.</p>
+            </div>`;
+          return;
+        }
+
+        filteredCards.forEach(card => {
+          const item = document.createElement('div');
+          item.className = 'word-item';
+
+          const main = document.createElement('div');
+          main.className = 'word-main';
+          main.innerHTML = `
+            <div class="word-deck-tag">${escapeHTML(card.deck)}</div>
+            <div class="word-term">${escapeHTML(card.term)}</div>
+            <div class="word-trans ${hideTranslations ? 'blurred' : ''}">${escapeHTML(card.translation)}</div>
+            ${card.notes ? `<div class="word-note">${escapeHTML(card.notes)}</div>` : ''}
+          `;
+
+          const actions = document.createElement('div');
+          actions.className = 'word-actions';
+
+          if (card.audioBlob) {
+            const playBtn = document.createElement('button');
+            playBtn.className = 'play-circle';
+            playBtn.innerHTML = '🔊';
+            playBtn.setAttribute('aria-label', 'Ascolta pronuncia');
+            playBtn.onclick = (e) => {
+              e.stopPropagation();
+              playBlob(card.audioBlob, card.mimeType, playBtn);
+            };
+            actions.appendChild(playBtn);
+
+            // Toccando la parola parte istantaneamente l'audio
+            main.onclick = () => playBlob(card.audioBlob, card.mimeType, playBtn);
+          }
+
+          const editBtn = document.createElement('button');
+          editBtn.className = 'btn-icon';
+          editBtn.innerHTML = '✏️';
+          editBtn.setAttribute('aria-label', 'Modifica');
+          editBtn.onclick = (e) => { e.stopPropagation(); openEditModal(card); };
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'btn-icon';
+          delBtn.innerHTML = '🗑️';
+          delBtn.setAttribute('aria-label', 'Elimina');
+          delBtn.onclick = async (e) => {
+            e.stopPropagation();
+            if (confirm(`Eliminare "${card.term}"?`)) {
+              await deleteCardFromDB(card.id);
+              await refreshData();
+            }
+          };
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          item.appendChild(main);
+          item.appendChild(actions);
+          els.cardList.appendChild(item);
+        });
+      }
+
+      function renderFlashcardView() {
+        els.fcCard.classList.remove('flipped');
+
+        if (filteredCards.length === 0) {
+          els.fcDeckFront.textContent = '';
+          els.fcTerm.textContent = 'Nessuna scheda nel filtro';
+          els.fcTrans.textContent = '-';
+          els.fcNotes.textContent = '';
+          els.fcProgress.textContent = '0 / 0';
+          els.fcPlayFront.classList.add('hidden');
+          els.fcPlayBack.classList.add('hidden');
+          return;
+        }
+
+        if (fcIndex >= filteredCards.length) fcIndex = 0;
+        if (fcIndex < 0) fcIndex = filteredCards.length - 1;
+
+        const card = filteredCards[fcIndex];
+        els.fcProgress.textContent = `${fcIndex + 1} / ${filteredCards.length}`;
+        els.fcDeckFront.textContent = card.deck;
+        els.fcTerm.textContent = card.term;
+        els.fcTrans.textContent = card.translation;
+        els.fcNotes.textContent = card.notes || '';
+
+        if (card.audioBlob) {
+          els.fcPlayFront.classList.remove('hidden');
+          els.fcPlayBack.classList.remove('hidden');
+          els.fcPlayFront.onclick = (e) => {
+            e.stopPropagation();
+            playBlob(card.audioBlob, card.mimeType, els.fcPlayFront);
+          };
+          els.fcPlayBack.onclick = (e) => {
+            e.stopPropagation();
+            playBlob(card.audioBlob, card.mimeType, els.fcPlayBack);
+          };
+        } else {
+          els.fcPlayFront.classList.add('hidden');
+          els.fcPlayBack.classList.add('hidden');
+        }
+      }
+
+      /* =========================================================
+         4. MODAL & FORM LOGIC
+      ========================================================= */
+      function updateRecorderUI(state) {
+        els.recDot.classList.remove('active');
+        els.recordBtn.classList.add('hidden');
+        els.stopBtn.classList.add('hidden');
+        els.previewAudioBtn.classList.add('hidden');
+        els.clearAudioBtn.classList.add('hidden');
+
+        if (state === 'idle') {
+          els.recStatusText.textContent = 'Nessun audio registrato';
+          els.recordBtn.textContent = '🎙️ Registra';
+          els.recordBtn.classList.remove('hidden');
+        } else if (state === 'recording') {
+          els.recDot.classList.add('active');
+          els.recStatusText.textContent = 'Registrazione in corso...';
+          els.stopBtn.classList.remove('hidden');
+        } else if (state === 'recorded') {
+          const kb = recordedBlob ? Math.round(recordedBlob.size / 1024) : 0;
+          els.recStatusText.textContent = `Audio pronto (${kb} KB)`;
+          els.recordBtn.textContent = '🔄 Riregistra';
+          els.recordBtn.classList.remove('hidden');
+          els.previewAudioBtn.classList.remove('hidden');
+          els.clearAudioBtn.classList.remove('hidden');
+        }
+      }
+
+      function openAddModal() {
+        hideModalAlert();
+        els.modalTitle.textContent = 'Nuova Scheda';
+        els.editCardId.value = '';
+        els.deckInput.value = selectedDeck !== 'ALL' ? selectedDeck : '';
+        els.termInput.value = '';
+        els.transInput.value = '';
+        els.notesInput.value = '';
+        recordedBlob = null;
+        recordedMimeType = '';
+        updateRecorderUI('idle');
+        els.cardModal.classList.add('open');
+        els.termInput.focus();
+      }
+
+      function openEditModal(card) {
+        hideModalAlert();
+        els.modalTitle.textContent = 'Modifica Scheda';
+        els.editCardId.value = card.id;
+        els.deckInput.value = card.deck;
+        els.termInput.value = card.term;
+        els.transInput.value = card.translation;
+        els.notesInput.value = card.notes || '';
+        recordedBlob = card.audioBlob || null;
+        recordedMimeType = card.mimeType || '';
+        updateRecorderUI(recordedBlob ? 'recorded' : 'idle');
+        els.cardModal.classList.add('open');
+      }
+
+      function closeModal() {
+        stopRecording();
+        stopMediaTracks();
+        els.cardModal.classList.remove('open');
+      }
+
+      els.cardForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const id = els.editCardId.value || crypto.randomUUID();
+        const existing = allCards.find(c => c.id === id);
+
+        const card = {
+          id,
+          deck: els.deckInput.value.trim() || 'Generale',
+          term: els.termInput.value.trim(),
+          translation: els.transInput.value.trim(),
+          notes: els.notesInput.value.trim(),
+          audioBlob: recordedBlob || null,
+          mimeType: recordedBlob ? recordedMimeType : '',
+          createdAt: existing ? existing.createdAt : Date.now(),
+          updatedAt: Date.now()
+        };
+
+        await saveCardToDB(card);
+        closeModal();
+        await refreshData();
+      };
+
+      /* =========================================================
+         5. BACKUP EXPORT & IMPORT (JSON + BASE64)
+      ========================================================= */
+      function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const dataUrl = reader.result;
+            const base64 = dataUrl.split(',')[1];
+            resolve(base64);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      function base64ToBlob(base64, mimeType) {
+        const byteChars = atob(base64);
+        const byteNumbers = new Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        return new Blob([byteArray], { type: mimeType || 'audio/mp4' });
+      }
+
+      document.getElementById('exportBtn').onclick = async () => {
+        try {
+          const cards = await getAllCards();
+          const serialized = [];
+
+          for (const c of cards) {
+            let audioBase64 = null;
+            if (c.audioBlob) {
+              audioBase64 = await blobToBase64(c.audioBlob);
+            }
+            serialized.push({
+              id: c.id,
+              deck: c.deck,
+              term: c.term,
+              translation: c.translation,
+              notes: c.notes || '',
+              mimeType: c.mimeType || '',
+              audioBase64,
+              createdAt: c.createdAt,
+              updatedAt: c.updatedAt || c.createdAt
+            });
+          }
+
+          const payload = {
+            app: 'VoxCards',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            count: serialized.length,
+            cards: serialized
+          };
+
+          const jsonStr = JSON.stringify(payload);
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateStr = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `voxcards-backup-${dateStr}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        } catch (err) {
+          showGlobalAlert('Errore durante l\'esportazione del backup: ' + err.message);
+        }
+      };
+
+      document.getElementById('importBtn').onclick = async () => {
+        const fileInput = document.getElementById('importFileInput');
+        const mode = document.getElementById('importMode').value;
+        const file = fileInput.files[0];
+
+        if (!file) {
+          showGlobalAlert('Seleziona prima un file di backup .json.');
+          return;
+        }
+
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+
+          if (!parsed || !Array.isArray(parsed.cards)) {
+            throw new Error('Struttura del file JSON non valida.');
+          }
+
+          if (mode === 'overwrite') {
+            if (!confirm('Sovrascrivere tutti i dati attuali con quelli del backup?')) return;
+            await clearDB();
+          }
+
+          for (const item of parsed.cards) {
+            let audioBlob = null;
+            if (item.audioBase64) {
+              audioBlob = base64ToBlob(item.audioBase64, item.mimeType);
+            }
+            await saveCardToDB({
+              id: item.id || crypto.randomUUID(),
+              deck: item.deck || 'Generale',
+              term: item.term || '',
+              translation: item.translation || '',
+              notes: item.notes || '',
+              audioBlob,
+              mimeType: item.mimeType || '',
+              createdAt: item.createdAt || Date.now(),
+              updatedAt: item.updatedAt || Date.now()
+            });
+          }
+
+          fileInput.value = '';
+          await refreshData();
+          alert(`Importazione completata: ${parsed.cards.length} schede ripristinate.`);
+          switchTab('list');
+        } catch (err) {
+          showGlobalAlert('Errore durante l\'importazione: ' + err.message);
+        }
+      };
+
+      async function updateStorageStats() {
+        const totalCards = allCards.length;
+        const totalAudio = allCards.filter(c => c.audioBlob).length;
+        let bytes = 0;
+        allCards.forEach(c => { if (c.audioBlob) bytes += c.audioBlob.size; });
+        const mb = (bytes / (1024 * 1024)).toFixed(2);
+        document.getElementById('storageStats').textContent =
+          `Database locale: ${totalCards} schede, ${totalAudio} file audio (${mb} MB occupati).`;
+      }
+
+      /* =========================================================
+         6. EVENT LISTENERS & NAVIGATION
+      ========================================================= */
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+
+        els.listView.classList.toggle('hidden', tab !== 'list');
+        els.flashcardView.classList.toggle('hidden', tab !== 'flashcard');
+        els.backupView.classList.toggle('hidden', tab !== 'backup');
+        els.filtersSection.classList.toggle('hidden', tab === 'backup');
+
+        if (tab === 'flashcard') renderFlashcardView();
+        if (tab === 'backup') updateStorageStats();
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.onclick = () => switchTab(btn.dataset.tab);
+      });
+
+      document.getElementById('openAddBtn').onclick = openAddModal;
+      document.getElementById('closeModalBtn').onclick = closeModal;
+      document.getElementById('cancelModalBtn').onclick = closeModal;
+
+      els.recordBtn.onclick = startRecording;
+      els.stopBtn.onclick = stopRecording;
+      els.previewAudioBtn.onclick = () => playBlob(recordedBlob, recordedMimeType, els.previewAudioBtn);
+      els.clearAudioBtn.onclick = () => {
+        recordedBlob = null;
+        recordedMimeType = '';
+        updateRecorderUI('idle');
+      };
+
+      els.searchInput.oninput = (e) => {
+        searchQuery = e.target.value;
+        applyFilters();
+      };
+
+      els.toggleHideTransBtn.onclick = () => {
+        hideTranslations = !hideTranslations;
+        els.toggleHideTransBtn.textContent = hideTranslations ? '👁️ Mostra traduzioni' : '👁️ Nascondi traduzioni';
+        renderListView();
+      };
+
+      els.speedBtn.onclick = () => {
+        playbackRate = playbackRate === 1.0 ? 0.75 : 1.0;
+        els.speedBtn.textContent = playbackRate.toFixed(playbackRate === 1.0 ? 1 : 2) + 'x';
+        els.speedBtn.classList.toggle('active', playbackRate !== 1.0);
+      };
+
+      els.fcScene.onclick = () => {
+        if (filteredCards.length > 0) {
+          els.fcCard.classList.toggle('flipped');
+        }
+      };
+
+      document.getElementById('prevCardBtn').onclick = () => {
+        fcIndex--;
+        renderFlashcardView();
+      };
+
+      document.getElementById('nextCardBtn').onclick = () => {
+        fcIndex++;
+        renderFlashcardView();
+      };
+
+      document.getElementById('shuffleBtn').onclick = () => {
+        for (let i = filteredCards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [filteredCards[i], filteredCards[j]] = [filteredCards[j], filteredCards[i]];
+        }
+        fcIndex = 0;
+        renderFlashcardView();
+      };
+
+      function showGlobalAlert(msg) {
+        const el = document.getElementById('globalAlert');
+        el.textContent = msg;
+        el.classList.add('show');
+        setTimeout(() => el.classList.remove('show'), 6000);
+      }
+
+      function showModalAlert(msg) {
+        const el = document.getElementById('modalAlert');
+        el.textContent = msg;
+        el.classList.add('show');
+      }
+
+      function hideModalAlert() {
+        document.getElementById('modalAlert').classList.remove('show');
+      }
+
+      function escapeHTML(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      /* =========================================================
+         7. PWA INIT, PERSISTENT STORAGE & SERVICE WORKER
+      ========================================================= */
+      function updateOnlineStatus() {
+        const badge = document.getElementById('netStatus');
+        badge.textContent = navigator.onLine ? 'Online • Offline Ready' : 'Modalità Offline';
+      }
+
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
+
+      async function initApp() {
+        updateOnlineStatus();
+
+        // Richiede persistenza al browser per evitare cancellazione automatica di IndexedDB
+        if (navigator.storage && navigator.storage.persist) {
+          await navigator.storage.persist().catch(() => {});
+        }
+
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+        }
+
+        await refreshData();
+      }
+
+      initApp();
+    })();
+  </script>
+</body>
+</html>
